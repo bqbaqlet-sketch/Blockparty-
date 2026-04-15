@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Блок Пати 🎨</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+  :root {
+    --c-red: #FF4B6E;
+    --c-blue: #4B9EFF;
+    --c-green: #4BFF8A;
+    --c-yellow: #FFE44B;
+    --c-purple: #C44BFF;
+    --c-orange: #FF8A4B;
+    --c-cyan: #4BFFE8;
+    --c-pink: #FF4BCC;
+    --bg: #0A0A1A;
+    --ui-bg: rgba(15,15,35,0.95);
+    --text: #FFFFFF;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: 'Nunito', sans-serif;
+    color: var(--text);
+    touch-action: none;
+  }
+
+  /* Allow vertical scroll + text input on pre-game screens */
+  .scrollable-screen, .scrollable-screen * {
+    touch-action: pan-y;
+  }
+  .scrollable-screen input {
+    touch-action: auto;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px;
+    transition: opacity .3s, transform .3s;
+  }
+  .screen.hidden { opacity: 0; pointer-events: none; transform: scale(.95); }
+
+  /* Scrollable pre-game screens */
+  .scrollable-screen {
+    overflow-y: auto;
+    overflow-x: hidden;
+    justify-content: flex-start;
+    padding-top: 32px;
+    padding-bottom: 40px;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scrollable-screen::after {
+    content: '';
+    display: block;
+    min-height: 20px;
+    flex-shrink: 0;
+  }
+
+  /* ── LOBBY ── */
+  #lobbyScreen {
+    background: radial-gradient(ellipse at 50% 30%, #1a0a3a 0%, #0A0A1A 70%);
+    padding: 24px;
+  }
+  .logo {
+    font-size: clamp(32px, 8vw, 64px);
+    font-weight: 900;
+    letter-spacing: -2px;
+    text-align: center;
+    background: linear-gradient(135deg, #FF4B6E, #C44BFF, #4B9EFF);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 30px rgba(196,75,255,.4));
+    animation: logoPulse 2s ease-in-out infinite;
+  }
+  @keyframes logoPulse { 0%,100%{filter:drop-shadow(0 0 30px rgba(196,75,255,.4))} 50%{filter:drop-shadow(0 0 50px rgba(196,75,255,.8))} }
+  .subtitle { font-size: 14px; opacity: .6; margin-top: -8px; letter-spacing: 3px; text-transform: uppercase; }
+
+  .card {
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: var(--radius);
+    padding: 20px;
+    width: 100%; max-width: 360px;
+    display: flex; flex-direction: column; gap: 12px;
+    backdrop-filter: blur(20px);
+  }
+  .card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 2px; opacity: .5; }
+
+  .tabs { display: flex; gap: 8px; width: 100%; max-width: 360px; }
+  .tab {
+    flex: 1; padding: 10px; border: none; border-radius: 10px;
+    font-family: inherit; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all .2s;
+    background: rgba(255,255,255,.08); color: #fff;
+  }
+  .tab.active { background: var(--c-purple); box-shadow: 0 0 20px rgba(196,75,255,.4); }
+
+  input[type=text], input[type=number] {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: #fff; font-family: inherit; font-size: 16px;
+    width: 100%; outline: none;
+    transition: border .2s;
+  }
+  input:focus { border-color: var(--c-purple); }
+  input::placeholder { opacity: .4; }
+
+  .btn {
+    padding: 14px 28px; border: none; border-radius: 12px;
+    font-family: inherit; font-size: 18px; font-weight: 900;
+    cursor: pointer; transition: all .2s; width: 100%;
+    letter-spacing: 1px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #C44BFF, #4B9EFF);
+    color: #fff; box-shadow: 0 4px 20px rgba(196,75,255,.4);
+  }
+  .btn-primary:active { transform: scale(.97); box-shadow: 0 2px 10px rgba(196,75,255,.3); }
+  .btn-start { background: linear-gradient(135deg, #4BFF8A, #4B9EFF); color: #000; }
+  .btn-fs { background: rgba(255,255,255,.1); color:#fff; border: 1px solid rgba(255,255,255,.2); font-size: 14px; padding: 10px; }
+
+  .info-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; opacity: .6; }
+
+  /* ── WAITING ROOM ── */
+  #waitScreen { padding: 20px; gap: 12px; }
+  .room-code-display {
+    font-size: clamp(32px, 10vw, 56px); font-weight: 900;
+    letter-spacing: 8px; text-align: center;
+    background: linear-gradient(135deg, #FFE44B, #FF8A4B);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .players-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px; width: 100%; max-width: 500px; max-height: 35vh; overflow-y: auto;
+  }
+  .player-chip {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 10px; padding: 8px 12px;
+    font-size: 13px; font-weight: 700; text-align: center;
+    display: flex; align-items: center; gap: 6px;
+    animation: chipIn .3s ease;
+  }
+  @keyframes chipIn { from{opacity:0;transform:scale(.8)} to{opacity:1;transform:scale(1)} }
+  .player-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .wait-msg { font-size: 14px; opacity: .5; text-align: center; }
+  .player-count-badge {
+    background: rgba(255,255,255,.1); border-radius: 20px;
+    padding: 4px 14px; font-size: 13px; font-weight: 700;
+  }
+
+  /* ── GAME SCREEN ── */
+  #gameScreen { padding: 0; }
+
+  /* HUD */
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px;
+    background: rgba(10,10,26,.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  #colorTarget {
+    display: flex; align-items: center; gap: 8px;
+    flex: 1;
+  }
+  #colorSwatch {
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 3px solid rgba(255,255,255,.3);
+    transition: background .4s, box-shadow .4s;
+    flex-shrink: 0;
+  }
+  #colorName {
+    font-size: clamp(13px, 3.5vw, 18px); font-weight: 900;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  #timerBox {
+    display: flex; flex-direction: column; align-items: center;
+    min-width: 52px;
+  }
+  #timerVal {
+    font-size: clamp(22px, 6vw, 36px); font-weight: 900; line-height: 1;
+    transition: color .3s;
+  }
+  #timerVal.urgent { color: var(--c-red); animation: timerPulse .5s ease-in-out infinite; }
+  @keyframes timerPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+  #timerLabel { font-size: 9px; opacity: .5; text-transform: uppercase; letter-spacing: 1px; }
+  #roundBadge {
+    background: rgba(255,255,255,.1); border-radius: 8px;
+    padding: 4px 10px; font-size: 12px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #roundNum { font-size: 18px; font-weight: 900; line-height: 1; }
+
+  /* CANVAS */
+  #gameCanvas {
+    display: block;
+    position: absolute;
+    top: 0; left: 0;
+    image-rendering: pixelated;
+    touch-action: none;
+  }
+
+  /* JOYSTICK */
+  #joystickZone {
+    position: absolute; bottom: 20px; left: 20px; z-index: 30;
+    width: 120px; height: 120px;
+  }
+  #joystickBase {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    border: 2px solid rgba(255,255,255,.2);
+  }
+  #joystickKnob {
+    position: absolute;
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.5);
+    border: 2px solid rgba(255,255,255,.8);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    transition: transform .05s;
+    box-shadow: 0 0 20px rgba(255,255,255,.3);
+  }
+
+  /* Eliminated overlay */
+  #eliminatedMsg {
+    position: absolute; inset: 0; z-index: 40;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(255,75,110,.2);
+    backdrop-filter: blur(8px);
+    gap: 12px;
+  }
+  #eliminatedMsg.hidden { display: none; }
+  .elim-icon { font-size: 64px; animation: bounce .6s ease infinite alternate; }
+  @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-12px)} }
+  .elim-text { font-size: clamp(24px, 7vw, 42px); font-weight: 900; color: var(--c-red); }
+  .elim-sub { font-size: 16px; opacity: .7; }
+  .elim-rank { font-size: 20px; font-weight: 700; color: var(--c-yellow); }
+
+  /* ROUND FLASH */
+  #roundFlash {
+    position: absolute; inset: 0; z-index: 35;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(10,10,26,.7);
+    backdrop-filter: blur(4px);
+    gap: 8px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s;
+  }
+  #roundFlash.show { opacity: 1; pointer-events: none; }
+  .flash-round { font-size: clamp(14px, 4vw, 20px); opacity: .7; text-transform: uppercase; letter-spacing: 3px; }
+  .flash-color { font-size: clamp(28px, 8vw, 56px); font-weight: 900; }
+  .flash-go { font-size: clamp(36px, 10vw, 72px); font-weight: 900; letter-spacing: -2px;
+    background: linear-gradient(135deg, #4BFF8A, #4BFFE8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  #flashSwatch { width: 48px; height: 48px; border-radius: 12px; border: 3px solid rgba(255,255,255,.4); }
+
+  /* GAME OVER */
+  #gameOverScreen { background: radial-gradient(ellipse at 50% 40%, #1a0a2e 0%, #0A0A1A 70%); padding: 24px; }
+  .podium {
+    display: flex; align-items: flex-end; gap: 8px; justify-content: center;
+    margin: 16px 0;
+  }
+  .podium-slot {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    min-width: 80px;
+  }
+  .podium-avatar { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(255,255,255,.3); }
+  .podium-name { font-size: 11px; font-weight: 700; text-align: center; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .podium-block {
+    width: 80px; border-radius: 8px 8px 0 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 900;
+  }
+  .p1 .podium-block { height: 80px; background: linear-gradient(to top, #FFE44B, #FF8A4B); }
+  .p2 .podium-block { height: 60px; background: linear-gradient(to top, #C0C0C0, #e0e0e0); }
+  .p3 .podium-block { height: 45px; background: linear-gradient(to top, #CD7F32, #e09050); }
+
+  /* FULLSCREEN PROMPT */
+  #fsPrompt {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    background: var(--bg);
+  }
+  #fsPrompt.hidden { display: none; }
+  .fs-icon { font-size: 64px; }
+  .fs-title { font-size: 24px; font-weight: 900; text-align: center; }
+  .fs-sub { font-size: 14px; opacity: .6; text-align: center; max-width: 280px; }
+
+  /* NOTIFICATION */
+  #notif {
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+    background: rgba(30,30,60,.95); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 12px; padding: 10px 20px;
+    font-size: 14px; font-weight: 700;
+    z-index: 50; transition: opacity .3s, transform .3s;
+    white-space: nowrap; backdrop-filter: blur(10px);
+  }
+  #notif.hidden { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+
+  /* SPECTATOR BAR */
+  #spectatorBar {
+    position: absolute; bottom: 0; left: 0; right: 0; z-index: 25;
+    background: rgba(10,10,26,.9); border-top: 1px solid rgba(255,255,255,.1);
+    padding: 6px 12px; display: flex; align-items: center; gap: 8px;
+    font-size: 12px;
+  }
+  #spectatorBar.hidden { display: none; }
+  .spec-label { opacity: .5; text-transform: uppercase; letter-spacing: 1px; font-size: 10px; }
+
+  /* ── QUIZ OVERLAY ── */
+  #quizOverlay {
+    position: absolute; inset: 0; z-index: 45;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px;
+    background: rgba(8,8,20,.92);
+    backdrop-filter: blur(10px);
+    padding: 20px;
+  }
+  #quizOverlay.hidden { display: none; }
+
+  .quiz-header {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .quiz-badge {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 3px; opacity: .5;
+  }
+  .quiz-countdown {
+    font-size: clamp(28px, 8vw, 48px); font-weight: 900;
+    background: linear-gradient(135deg, #FFE44B, #FF8A4B);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+  .quiz-next-label {
+    font-size: 12px; opacity: .5; letter-spacing: 1px;
+  }
+
+  .quiz-card {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 18px;
+    padding: 18px 20px;
+    width: 100%; max-width: 420px;
+    display: flex; flex-direction: column; gap: 14px;
+    backdrop-filter: blur(20px);
+  }
+  .quiz-question {
+    font-size: clamp(14px, 3.8vw, 18px); font-weight: 700;
+    text-align: center; line-height: 1.4;
+    color: #fff;
+  }
+  .quiz-options {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .quiz-opt {
+    padding: 12px 8px; border: 2px solid rgba(255,255,255,.15);
+    border-radius: 12px; background: rgba(255,255,255,.06);
+    color: #fff; font-family: inherit; font-size: clamp(12px, 3.2vw, 15px);
+    font-weight: 700; cursor: pointer; transition: all .15s;
+    text-align: center; line-height: 1.3;
+  }
+  .quiz-opt:active { transform: scale(.97); }
+  .quiz-opt.correct {
+    background: rgba(75,255,138,.25); border-color: #4BFF8A;
+    color: #4BFF8A; animation: correctPop .3s ease;
+  }
+  .quiz-opt.wrong {
+    background: rgba(255,75,110,.25); border-color: #FF4B6E;
+    color: #FF4B6E;
+  }
+  .quiz-opt.reveal-correct {
+    background: rgba(75,255,138,.2); border-color: #4BFF8A88;
+    color: #4BFF8A;
+  }
+  @keyframes correctPop { 0%{transform:scale(1)} 50%{transform:scale(1.05)} 100%{transform:scale(1)} }
+
+  .quiz-result {
+    text-align: center; font-size: 14px; font-weight: 700;
+    min-height: 20px; transition: opacity .2s;
+  }
+  .quiz-result.correct { color: #4BFF8A; }
+  .quiz-result.wrong   { color: #FF4B6E; }
+
+  .freeze-overlay {
+    position: absolute; inset: 0; z-index: 46;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px;
+    background: rgba(75, 180, 255, 0.18);
+    backdrop-filter: blur(6px);
+    pointer-events: all;
+  }
+  .freeze-overlay.hidden { display: none; }
+  .freeze-icon { font-size: 56px; animation: icePulse .8s ease-in-out infinite alternate; }
+  @keyframes icePulse { from{transform:scale(1) rotate(-5deg)} to{transform:scale(1.1) rotate(5deg)} }
+  .freeze-text { font-size: clamp(20px, 6vw, 32px); font-weight: 900; color: #4BFFE8; }
+  .freeze-count { font-size: clamp(36px, 10vw, 60px); font-weight: 900; color: #fff; line-height: 1; }
+  .freeze-sub { font-size: 13px; opacity: .6; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: rgba(255,255,255,.05); }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 2px; }
+
+  /* Splash dots */
+  .splash-particles {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .sp {
+    position: absolute; border-radius: 50%;
+    animation: floatUp linear infinite;
+    opacity: .15;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(110vh) rotate(0deg); }
+    100% { transform: translateY(-10vh) rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Particles background -->
+<div class="splash-particles" id="particles"></div>
+
+<!-- FULLSCREEN PROMPT -->
+<div id="fsPrompt">
+  <div class="fs-icon">🎮</div>
+  <div class="fs-title">Блок Пати</div>
+  <div class="fs-sub">Нажмите кнопку для запуска в полноэкранном режиме</div>
+  <button class="btn btn-primary" style="max-width:280px" onclick="enterFS()">▶ Начать игру</button>
+</div>
+
+<!-- LOBBY -->
+<div class="screen scrollable-screen" id="lobbyScreen">
+  <div class="logo">БЛОК ПАТИ</div>
+  <div class="subtitle">Multiplayer · до 20 игроков</div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('join')">Войти</button>
+    <button class="tab" onclick="setTab('host')">Создать</button>
+  </div>
+
+  <div class="card" id="joinCard">
+    <h3>Присоединиться</h3>
+    <input type="text" id="nicknameInput" placeholder="Ваш никнейм" maxlength="16" autocomplete="off">
+    <input type="text" id="roomInput" placeholder="Код комнаты (4 символа)" maxlength="4" autocomplete="off" style="text-transform:uppercase">
+    <button class="btn btn-primary" onclick="joinRoom()">Войти в комнату →</button>
+  </div>
+
+  <div class="card hidden" id="hostCard">
+    <h3>Создать комнату</h3>
+    <input type="text" id="hostNicknameInput" placeholder="Ваш никнейм" maxlength="16" autocomplete="off">
+    <div class="info-row">
+      <span>Максимум игроков</span>
+      <input type="number" id="maxPlayersInput" value="10" min="2" max="20" style="width:70px;text-align:center">
+    </div>
+    <button class="btn btn-primary" onclick="hostRoom()">Создать комнату →</button>
+  </div>
+  <button class="btn btn-fs" style="max-width:200px" onclick="enterFS()">⛶ Полный экран</button>
+</div>
+
+<!-- WAITING ROOM -->
+<div class="screen hidden scrollable-screen" id="waitScreen">
+  <div style="text-align:center">
+    <div style="font-size:13px;opacity:.5;text-transform:uppercase;letter-spacing:2px;margin-bottom:4px">Код комнаты</div>
+    <div class="room-code-display" id="displayRoomCode">----</div>
+  </div>
+  <div class="card" style="max-width:480px;width:100%">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>Игроки в комнате</h3>
+      <span class="player-count-badge"><span id="playerCountWait">0</span>/20</span>
+    </div>
+    <div class="players-grid" id="playersGrid"></div>
+    <div class="wait-msg" id="waitMsg">Ожидаем ещё игроков…</div>
+  </div>
+  <button class="btn btn-start" id="startBtn" style="max-width:320px;display:none" onclick="requestStart()">▶ Начать игру</button>
+  <button class="btn btn-fs" style="max-width:200px" onclick="leaveRoom()">← Выйти</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen hidden" id="gameScreen">
+  <!-- HUD -->
+  <div id="hud">
+    <div id="colorTarget">
+      <div id="colorSwatch"></div>
+      <div>
+        <div style="font-size:9px;opacity:.5;letter-spacing:2px;text-transform:uppercase">Цвет раунда</div>
+        <div id="colorName">—</div>
+      </div>
+    </div>
+    <div id="roundBadge">
+      <div style="font-size:9px;opacity:.5">РАУ</div>
+      <div id="roundNum">1</div>
+    </div>
+    <div id="timerBox">
+      <div id="timerVal">—</div>
+      <div id="timerLabel">сек</div>
+    </div>
+  </div>
+
+  <!-- Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Joystick -->
+  <div id="joystickZone">
+    <div id="joystickBase"></div>
+    <div id="joystickKnob"></div>
+  </div>
+
+  <!-- Spectator bar -->
+  <div id="spectatorBar" class="hidden">
+    <span class="spec-label">👁 Наблюдаете</span>
+    <span id="specInfo">Выбываете, но смотрите дальше!</span>
+  </div>
+
+  <!-- Round flash -->
+  <div id="roundFlash">
+    <div class="flash-round" id="flashRound">Раунд 1</div>
+    <div id="flashSwatch"></div>
+    <div class="flash-color" id="flashColor">Красный</div>
+    <div class="flash-go">МАРШ!</div>
+  </div>
+
+  <!-- Eliminated overlay -->
+  <div id="eliminatedMsg" class="hidden">
+    <div class="elim-icon">💥</div>
+    <div class="elim-text">Вы выбыли!</div>
+    <div class="elim-rank" id="elimRank"></div>
+    <div class="elim-sub">Наблюдайте за оставшимися игроками</div>
+  </div>
+
+  <!-- Quiz overlay (between rounds) -->
+  <div id="quizOverlay" class="hidden">
+    <div class="quiz-header">
+      <div class="quiz-badge">🌍 Викторина — Жаратылыстану</div>
+      <div class="quiz-countdown" id="quizCountdown">5</div>
+      <div class="quiz-next-label">Келесі раундқа дейін</div>
+    </div>
+    <div class="quiz-card">
+      <div class="quiz-question" id="quizQuestion">Сұрақ жүктелуде…</div>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div class="quiz-result" id="quizResult"></div>
+    </div>
+    <!-- Freeze overlay (shown on wrong answer) -->
+    <div id="freezeOverlay" class="freeze-overlay hidden">
+      <div class="freeze-icon">🧊</div>
+      <div class="freeze-text">МҰЗДАТУ!</div>
+      <div class="freeze-count" id="freezeCount">5</div>
+      <div class="freeze-sub">Қате жауап — раунд алдында мұздатылдыңыз</div>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div class="screen hidden scrollable-screen" id="gameOverScreen">
+  <div class="logo" style="font-size:clamp(24px,7vw,48px)">ИГРА ОКОНЧЕНА</div>
+  <div class="podium" id="podium"></div>
+  <div class="card" style="max-width:380px;width:100%;max-height:30vh;overflow-y:auto" id="resultsCard">
+    <h3>Итоги</h3>
+    <div id="resultsList"></div>
+  </div>
+  <button class="btn btn-start" style="max-width:300px" onclick="backToLobby()">← В главное меню</button>
+</div>
+
+<!-- NOTIFICATION -->
+<div id="notif" class="hidden"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  BLOCK PARTY — Full Multiplayer Game Engine
+//  Architecture: Peer-to-peer via BroadcastChannel (same origin)
+//  + simulated server authority for single-device dev/demo mode
+//  Real deployment: swap BroadcastChannel adapter for WS/MQTT
+// ═══════════════════════════════════════════════════════════════
+
+const COLORS = [
+  { id:'red',    name:'Красный',  hex:'#FF4B6E' },
+  { id:'blue',   name:'Синий',    hex:'#4B9EFF' },
+  { id:'green',  name:'Зелёный',  hex:'#4BFF8A' },
+  { id:'yellow', name:'Жёлтый',   hex:'#FFE44B' },
+  { id:'purple', name:'Фиолетовый',hex:'#C44BFF'},
+  { id:'orange', name:'Оранжевый',hex:'#FF8A4B' },
+  { id:'cyan',   name:'Бирюзовый',hex:'#4BFFE8' },
+  { id:'pink',   name:'Розовый',  hex:'#FF4BCC' },
+];
+
+const TILE_SIZE = 80;   // px per tile
+const GRID_W   = 16;   // tiles wide
+const GRID_H   = 12;   // tiles tall
+const PLAYER_R = 18;   // player circle radius
+const SPEED     = 220;  // px/sec
+const HUD_H     = 56;
+
+// ── State ──────────────────────────────────────────────────────
+let myId = null, myNick = '', myRoom = '', amHost = false;
+let players   = {};  // id → {id,nick,x,y,color,alive,vx,vy,colorIdx}
+let gameState = {
+  phase: 'lobby',   // lobby|waiting|countdown|playing|roundEnd|gameover
+  round: 0,
+  targetColor: null,
+  timerStart: 0,
+  timerDuration: 10,
+  maxPlayers: 10,
+};
+let tiles = [];         // [{x,y,colorIdx}]
+let eliminated = [];    // ordered list of eliminated player ids (last = most recent)
+let myElimPos = null;
+let animFrame = null;
+let lastTime  = 0;
+let joystick  = { active:false, ox:0, oy:0, dx:0, dy:0 };
+let hudH = HUD_H;
+
+// ── Networking via MQTT over WebSocket (real cross-device multiplayer) ──
+// Uses public HiveMQ broker — no server needed
+let mqttClient = null;
+let mqttTopic  = '';
+let mqttReady  = false;
+const MQTT_BROKER = 'wss://broker.hivemq.com:8884/mqtt';
+
+function initNet(room) {
+  mqttTopic = 'blockparty2025/' + room;
+  mqttReady = false;
+
+  // Disconnect existing
+  if (mqttClient) {
+    try { mqttClient.disconnect(); } catch(e) {}
+    mqttClient = null;
+  }
+
+  // Load MQTT.js from CDN if not already loaded
+  if (typeof mqtt === 'undefined') {
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js';
+    script.onload = () => connectMQTT();
+    document.head.appendChild(script);
+  } else {
+    connectMQTT();
+  }
+}
+
+function connectMQTT() {
+  const clientId = 'bp_' + myId;
+  mqttClient = mqtt.connect(MQTT_BROKER, {
+    clientId,
+    clean: true,
+    reconnectPeriod: 2000,
+    connectTimeout: 8000,
+  });
+
+  mqttClient.on('connect', () => {
+    mqttReady = true;
+    mqttClient.subscribe(mqttTopic, { qos: 0 });
+    showNotif('✅ Подключено к серверу');
+    // After subscribe, announce ourselves
+    _pendingSend && _pendingSend();
+    _pendingSend = null;
+  });
+
+  mqttClient.on('message', (topic, payload) => {
+    try {
+      const msg = JSON.parse(payload.toString());
+      if (msg.from === myId) return; // ignore own messages
+      handleMsg(msg);
+    } catch(e) {}
+  });
+
+  mqttClient.on('error', (err) => {
+    showNotif('⚠️ Ошибка соединения, переподключение…');
+  });
+
+  mqttClient.on('offline', () => {
+    mqttReady = false;
+    showNotif('📡 Нет связи, переподключение…');
+  });
+
+  mqttClient.on('reconnect', () => {
+    showNotif('🔄 Переподключение…');
+  });
+}
+
+let _pendingSend = null;
+
+function send(type, data={}) {
+  const msg = JSON.stringify({ type, from: myId, ...data });
+  if (!mqttClient || !mqttReady) {
+    // Queue one send for after connect
+    _pendingSend = () => mqttClient && mqttClient.publish(mqttTopic, msg, { qos: 0 });
+    return;
+  }
+  mqttClient.publish(mqttTopic, msg, { qos: 0 });
+}
+
+// ── Simulated server (host acts as server) ─────────────────────
+let serverTimer = null;
+let countdownTimer = null;
+
+// ── Canvas setup ───────────────────────────────────────────────
+const canvas  = document.getElementById('gameCanvas');
+const ctx     = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const sw = window.innerWidth, sh = window.innerHeight;
+  canvas.width  = sw;
+  canvas.height = sh;
+  hudH = document.getElementById('hud').offsetHeight || HUD_H;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TILE MAP GENERATION
+// ═══════════════════════════════════════════════════════════════
+function generateMap() {
+  tiles = [];
+  // Create groups of tiles by color (chunked for fun layout)
+  const chunkW = 2, chunkH = 2;
+  const chunksX = Math.ceil(GRID_W / chunkW);
+  const chunksY = Math.ceil(GRID_H / chunkH);
+  const shuffled = [];
+  for (let cy=0; cy<chunksY; cy++) {
+    for (let cx=0; cx<chunksX; cx++) {
+      shuffled.push(cx * chunkW + '_' + cy * chunkH + '_' + (Math.floor(Math.random()*COLORS.length)));
+    }
+  }
+  for (let ty=0; ty<GRID_H; ty++) {
+    for (let tx=0; tx<GRID_W; tx++) {
+      const cx = Math.floor(tx/chunkW), cy = Math.floor(ty/chunkH);
+      const idx = cy*chunksX + cx;
+      const colorIdx = parseInt(shuffled[idx].split('_')[2]);
+      tiles.push({ x: tx, y: ty, colorIdx });
+    }
+  }
+}
+
+function getTileAt(px, py) {
+  // px,py in world coords
+  const tx = Math.floor(px / TILE_SIZE);
+  const ty = Math.floor((py - hudH) / TILE_SIZE);
+  return tiles.find(t => t.x===tx && t.y===ty) || null;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PLAYER SPAWN
+// ═══════════════════════════════════════════════════════════════
+function spawnPos(idx) {
+  const margin = TILE_SIZE;
+  const cols = Math.ceil(Math.sqrt(gameState.maxPlayers));
+  const gx = (idx % cols) * (GRID_W / cols * TILE_SIZE / (cols)) + margin;
+  const gy = Math.floor(idx / cols) * (GRID_H / Math.ceil(gameState.maxPlayers / cols) * TILE_SIZE / 2) + hudH + margin;
+  // Clamp
+  return {
+    x: Math.max(PLAYER_R, Math.min(GRID_W*TILE_SIZE - PLAYER_R, gx + Math.random()*40 - 20)),
+    y: Math.max(hudH + PLAYER_R, Math.min(hudH + GRID_H*TILE_SIZE - PLAYER_R, gy))
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDERING
+// ═══════════════════════════════════════════════════════════════
+let camX = 0, camY = 0;  // camera offset for scrolling large maps
+
+function render(ts) {
+  if (!lastTime) lastTime = ts;
+  const dt = Math.min((ts - lastTime) / 1000, .05);
+  lastTime = ts;
+
+  // Update self
+  updateSelf(dt);
+
+  // Camera follow self
+  const me = players[myId];
+  if (me) {
+    const sw = canvas.width, sh = canvas.height;
+    const mapW = GRID_W * TILE_SIZE, mapH = GRID_H * TILE_SIZE;
+    const targetCamX = me.x - sw/2;
+    const targetCamY = me.y - hudH - sh/2 + hudH;
+    camX += (targetCamX - camX) * .1;
+    camY += (targetCamY - camY) * .1;
+    camX = Math.max(0, Math.min(mapW - sw, camX));
+    camY = Math.max(0, Math.min(mapH - (sh - hudH), camY));
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(-camX, -camY);
+
+  // Draw tiles
+  const highlightColor = gameState.targetColor;
+  tiles.forEach(t => {
+    const px = t.x * TILE_SIZE, py = t.y * TILE_SIZE + hudH;
+    const col = COLORS[t.colorIdx];
+    const isTarget = highlightColor && col.id === highlightColor.id;
+
+    ctx.fillStyle = col.hex;
+    ctx.globalAlpha = isTarget ? 1.0 : (highlightColor ? .45 : .85);
+    ctx.fillRect(px+1, py+1, TILE_SIZE-2, TILE_SIZE-2);
+
+    if (isTarget) {
+      // Glow border
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px+2, py+2, TILE_SIZE-4, TILE_SIZE-4);
+      // Shimmer
+      ctx.globalAlpha = .15 + .1*Math.sin(Date.now()/200 + t.x + t.y);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(px+1, py+1, TILE_SIZE-2, TILE_SIZE-2);
+    }
+
+    ctx.globalAlpha = 1;
+    // Tile label (tiny color dot in corner)
+    if (!highlightColor) {
+      ctx.fillStyle = 'rgba(0,0,0,.2)';
+      ctx.beginPath();
+      ctx.arc(px+6, py+6, 3, 0, Math.PI*2);
+      ctx.fill();
+    }
+  });
+
+  // Draw grid lines lightly
+  ctx.globalAlpha = .06;
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1;
+  for (let x=0; x<=GRID_W; x++) {
+    ctx.beginPath(); ctx.moveTo(x*TILE_SIZE, hudH); ctx.lineTo(x*TILE_SIZE, hudH+GRID_H*TILE_SIZE); ctx.stroke();
+  }
+  for (let y=0; y<=GRID_H; y++) {
+    ctx.beginPath(); ctx.moveTo(0, hudH+y*TILE_SIZE); ctx.lineTo(GRID_W*TILE_SIZE, hudH+y*TILE_SIZE); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // Draw players (dead ones first, slightly transparent)
+  const plist = Object.values(players);
+  plist.filter(p=>!p.alive).forEach(p => drawPlayer(p, .35));
+  plist.filter(p=>p.alive).forEach(p => drawPlayer(p, 1));
+
+  ctx.restore();
+
+  // HUD timer update
+  updateTimerHUD();
+
+  animFrame = requestAnimationFrame(render);
+}
+
+function drawPlayer(p, alpha=1) {
+  const x = p.x, y = p.y;
+  const col = COLORS[p.colorIdx % COLORS.length];
+  ctx.globalAlpha = alpha;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  ctx.beginPath();
+  ctx.ellipse(x, y+PLAYER_R, PLAYER_R*.8, PLAYER_R*.3, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Body
+  const grad = ctx.createRadialGradient(x-4, y-4, 2, x, y, PLAYER_R);
+  grad.addColorStop(0, lighten(col.hex, 60));
+  grad.addColorStop(1, col.hex);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(x, y, PLAYER_R, 0, Math.PI*2);
+  ctx.fill();
+
+  // Border (own player has white ring)
+  ctx.strokeStyle = (p.id === myId) ? '#fff' : 'rgba(255,255,255,.4)';
+  ctx.lineWidth = (p.id === myId) ? 3 : 1.5;
+  ctx.stroke();
+
+  // Nickname
+  ctx.font = `bold ${p.id===myId?13:11}px Nunito`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(0,0,0,.6)';
+  ctx.fillText(p.nick, x+1, y - PLAYER_R - 5);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(p.nick, x, y - PLAYER_R - 6);
+
+  // X for eliminated
+  if (!p.alive) {
+    ctx.strokeStyle = 'rgba(255,80,80,.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x-7, y-7); ctx.lineTo(x+7, y+7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+7, y-7); ctx.lineTo(x-7, y+7); ctx.stroke();
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+function lighten(hex, amt) {
+  const n = parseInt(hex.slice(1),16);
+  const r = Math.min(255,(n>>16)+amt), g = Math.min(255,((n>>8)&0xff)+amt), b = Math.min(255,(n&0xff)+amt);
+  return `rgb(${r},${g},${b})`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PLAYER MOVEMENT (client side, send updates)
+// ═══════════════════════════════════════════════════════════════
+let posUpdateTimer = 0;
+
+let movementFreezeUntil = 0;
+
+function applyMovementFreeze(durationMs) {
+  movementFreezeUntil = Date.now() + durationMs;
+  // Visual indicator: show a small freeze notice in HUD
+  showNotif(`🧊 Мұздату! ${Math.ceil(durationMs/1000)} сек қозғала алмайсыз`);
+}
+
+function updateSelf(dt) {
+  const me = players[myId];
+  if (!me || !me.alive || gameState.phase !== 'playing') return;
+
+  // Block movement during freeze penalty
+  if (Date.now() < movementFreezeUntil) {
+    // Still interpolate remote players but don't move self
+    Object.values(players).forEach(p => {
+      if (p.id === myId) return;
+      if (p.tx !== undefined) {
+        p.x += (p.tx - p.x) * Math.min(1, dt * 12);
+        p.y += (p.ty - p.y) * Math.min(1, dt * 12);
+      }
+    });
+    posUpdateTimer += dt;
+    if (posUpdateTimer >= .05) { posUpdateTimer = 0; send('move', { x: me.x, y: me.y }); }
+    return;
+  }
+
+  const dx = joystick.dx, dy = joystick.dy;
+  const len = Math.sqrt(dx*dx + dy*dy);
+  if (len > 0) {
+    const nx = dx/len, ny = dy/len;
+    me.x += nx * SPEED * dt;
+    me.y += ny * SPEED * dt;
+  }
+
+  // Also keyboard
+  const spd = SPEED * dt;
+  if (keys.ArrowLeft || keys.a) me.x -= spd;
+  if (keys.ArrowRight|| keys.d) me.x += spd;
+  if (keys.ArrowUp   || keys.w) me.y -= spd;
+  if (keys.ArrowDown || keys.s) me.y += spd;
+
+  // Clamp to map
+  me.x = Math.max(PLAYER_R, Math.min(GRID_W*TILE_SIZE - PLAYER_R, me.x));
+  me.y = Math.max(hudH + PLAYER_R, Math.min(hudH + GRID_H*TILE_SIZE - PLAYER_R, me.y));
+
+  // Interpolate remote players
+  Object.values(players).forEach(p => {
+    if (p.id === myId) return;
+    if (p.tx !== undefined) {
+      p.x += (p.tx - p.x) * Math.min(1, dt * 12);
+      p.y += (p.ty - p.y) * Math.min(1, dt * 12);
+    }
+  });
+
+  // Send position periodically
+  posUpdateTimer += dt;
+  if (posUpdateTimer >= .05) {  // 20 updates/sec
+    posUpdateTimer = 0;
+    send('move', { x: me.x, y: me.y });
+  }
+}
+
+const keys = {};
+document.addEventListener('keydown', e => { keys[e.key] = true; });
+document.addEventListener('keyup',   e => { keys[e.key] = false; });
+
+// ═══════════════════════════════════════════════════════════════
+//  JOYSTICK
+// ═══════════════════════════════════════════════════════════════
+const jZone  = document.getElementById('joystickZone');
+const jKnob  = document.getElementById('joystickKnob');
+const jR = 60;   // radius of movement
+let jTouchId = null;
+
+jZone.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  jTouchId = t.identifier;
+  joystick.active = true;
+  updateJoystick(t);
+}, { passive: false });
+
+document.addEventListener('touchmove', e => {
+  if (!joystick.active) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === jTouchId) { e.preventDefault(); updateJoystick(t); break; }
+  }
+}, { passive: false });
+
+document.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === jTouchId) {
+      joystick.active = false; joystick.dx = 0; joystick.dy = 0; jTouchId = null;
+      jKnob.style.transform = 'translate(-50%, -50%)';
+      break;
+    }
+  }
+});
+
+function updateJoystick(touch) {
+  const rect = jZone.getBoundingClientRect();
+  const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+  let dx = touch.clientX - cx, dy = touch.clientY - cy;
+  const dist = Math.sqrt(dx*dx+dy*dy);
+  if (dist > jR) { dx = dx/dist*jR; dy = dy/dist*jR; }
+  joystick.dx = dx/jR; joystick.dy = dy/jR;
+  jKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MESSAGE HANDLING
+// ═══════════════════════════════════════════════════════════════
+function handleMsg(msg) {
+  switch(msg.type) {
+
+    case 'join':
+      if (msg.from === myId) return;
+      players[msg.from] = {
+        id: msg.from, nick: msg.nick,
+        x: msg.x || 100, y: (msg.y || 100) + hudH,
+        tx: msg.x || 100, ty: (msg.y||100)+hudH,
+        colorIdx: msg.colorIdx || 0,
+        alive: true, vx:0, vy:0
+      };
+      updateWaitingUI();
+      if (amHost) {
+        // Send current state to newcomer
+        send('state_sync', {
+          players: serializePlayers(),
+          gameState: gameState,
+          tiles: tiles,
+          to: msg.from
+        });
+        showNotif(`${msg.nick} вошёл в игру`);
+      }
+      break;
+
+    case 'state_sync':
+      if (msg.to && msg.to !== myId) return;
+      // Restore state from host
+      if (msg.tiles) tiles = msg.tiles;
+      if (msg.players) {
+        msg.players.forEach(p => {
+          if (p.id !== myId) players[p.id] = { ...p, tx: p.x, ty: p.y };
+        });
+      }
+      if (msg.gameState) {
+        gameState = { ...gameState, ...msg.gameState };
+        if (gameState.phase === 'waiting') showScreen('waitScreen');
+        else if (gameState.phase === 'playing' || gameState.phase === 'countdown') showScreen('gameScreen');
+      }
+      updateWaitingUI();
+      break;
+
+    case 'move':
+      if (msg.from === myId) return;
+      if (players[msg.from]) {
+        players[msg.from].tx = msg.x;
+        players[msg.from].ty = msg.y;
+      }
+      break;
+
+    case 'leave':
+      delete players[msg.from];
+      updateWaitingUI();
+      break;
+
+    case 'start_game':
+      tiles = msg.tiles;
+      gameState.maxPlayers = msg.maxPlayers;
+      // Spawn position
+      const myIdx = Object.keys(players).sort().indexOf(myId);
+      const sp = spawnPos(myIdx);
+      if (players[myId]) { players[myId].x = sp.x; players[myId].y = sp.y; }
+      // Spawn all players given their positions
+      if (msg.spawnPositions) {
+        Object.entries(msg.spawnPositions).forEach(([pid, pos]) => {
+          if (players[pid]) { players[pid].x=pos.x; players[pid].y=pos.y; players[pid].tx=pos.x; players[pid].ty=pos.y; }
+        });
+      }
+      Object.values(players).forEach(p => { p.alive = true; });
+      eliminated = [];
+      myElimPos = null;
+      movementFreezeUntil = 0;
+      gameState.phase = 'playing';
+      gameState.round = 0;
+      showScreen('gameScreen');
+      startRenderLoop();
+      break;
+
+    case 'new_round':
+      gameState.phase = 'playing';
+      gameState.round = msg.round;
+      gameState.targetColor = msg.color;
+      gameState.timerStart = Date.now();
+      gameState.timerDuration = msg.duration;
+      // Restore alive status for players still in game
+      Object.values(players).forEach(p => {
+        if (!eliminated.includes(p.id)) p.alive = true;
+      });
+      // Hide quiz overlay; if player was frozen, apply freeze to movement
+      if (quizState.active) {
+        const frozenNow = quizState.frozen;
+        const freezeRemain = frozenNow ? Math.max(0, quizState.freezeEnd - Date.now()) : 0;
+        hideQuizOverlay();
+        if (frozenNow && freezeRemain > 0 && players[myId] && players[myId].alive) {
+          applyMovementFreeze(freezeRemain);
+        }
+      }
+      updateColorHUD();
+      showRoundFlash(msg.round, msg.color, msg.duration);
+      break;
+
+    case 'round_end':
+      gameState.phase = 'roundEnd';
+      // Eliminate players not on correct tile
+      if (msg.eliminated) {
+        msg.eliminated.forEach(id => {
+          if (players[id]) players[id].alive = false;
+          if (!eliminated.includes(id)) eliminated.push(id);
+          if (id === myId && !myElimPos) {
+            const pos = Object.keys(players).filter(p=>players[p].alive).length + eliminated.length;
+            myElimPos = pos;
+            showEliminatedUI();
+          }
+        });
+      }
+      // Show quiz between rounds (quiz duration = inter-round delay - 0.5s buffer)
+      showQuizOverlay(6);
+      break;
+
+    case 'game_over':
+      stopRenderLoop();
+      gameState.phase = 'gameover';
+      hideQuizOverlay();
+      showGameOver(msg.ranking);
+      break;
+
+    case 'chat':
+      showNotif(`${msg.nick}: ${msg.text}`);
+      break;
+
+    case 'player_color':
+      if (players[msg.from]) players[msg.from].colorIdx = msg.colorIdx;
+      break;
+  }
+}
+
+function serializePlayers() {
+  return Object.values(players).map(p => ({
+    id:p.id, nick:p.nick, x:p.x, y:p.y, colorIdx:p.colorIdx, alive:p.alive
+  }));
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  HOST GAME LOGIC (server authoritative simulation)
+// ═══════════════════════════════════════════════════════════════
+function hostStartGame() {
+  generateMap();
+  // Spawn positions for all
+  const pids = Object.keys(players).sort();
+  const spawnPositions = {};
+  pids.forEach((pid, i) => {
+    const sp = spawnPos(i);
+    spawnPositions[pid] = sp;
+    if (players[pid]) { players[pid].x=sp.x; players[pid].y=sp.y; players[pid].tx=sp.x; players[pid].ty=sp.y; players[pid].alive=true; }
+  });
+  eliminated = [];
+  myElimPos = null;
+  gameState.phase = 'playing';
+  gameState.round = 0;
+
+  send('start_game', { tiles, maxPlayers: gameState.maxPlayers, spawnPositions });
+  // Also apply locally
+  handleMsg({ type:'start_game', tiles, maxPlayers: gameState.maxPlayers, spawnPositions, from:'server' });
+  setTimeout(() => hostNewRound(), 800);
+}
+
+function hostNewRound() {
+  if (gameState.phase === 'gameover') return;
+  const alive = Object.values(players).filter(p=>p.alive);
+  if (alive.length <= 1) { hostGameOver(); return; }
+
+  gameState.round++;
+  const baseDuration = Math.max(4, 10 - (gameState.round - 1) * .5);
+  const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+
+  const roundMsg = { round: gameState.round, color, duration: baseDuration };
+  send('new_round', roundMsg);
+  handleMsg({ type:'new_round', ...roundMsg, from:'server' });
+
+  serverTimer = setTimeout(() => hostEvaluateRound(), baseDuration * 1000);
+}
+
+function hostEvaluateRound() {
+  if (gameState.phase === 'gameover') return;
+  gameState.phase = 'roundEnd';
+
+  const target = gameState.targetColor;
+  const toElim = [];
+
+  Object.values(players).filter(p=>p.alive).forEach(p => {
+    const tile = getTileAt(p.x, p.y);
+    if (!tile || COLORS[tile.colorIdx].id !== target.id) {
+      toElim.push(p.id);
+    }
+  });
+
+  // If everyone would be eliminated, spare them (keep at least 1)
+  const aliveCount = Object.values(players).filter(p=>p.alive).length;
+  const actualElim = (toElim.length >= aliveCount) ? [] : toElim;
+
+  send('round_end', { eliminated: actualElim });
+  handleMsg({ type:'round_end', eliminated: actualElim, from:'server' });
+
+  const remainingAlive = aliveCount - actualElim.length;
+  if (remainingAlive <= 1) {
+    setTimeout(() => hostGameOver(), 1500);
+  } else {
+    // 7 seconds between rounds so players can answer the quiz
+    setTimeout(() => hostNewRound(), 7000);
+  }
+}
+
+function hostGameOver() {
+  gameState.phase = 'gameover';
+  const alive = Object.values(players).filter(p=>p.alive).map(p=>p.id);
+  const ranking = [
+    ...alive,
+    ...[...eliminated].reverse()
+  ].map((id, i) => ({
+    id, nick: players[id]?.nick || '?',
+    colorIdx: players[id]?.colorIdx || 0,
+    place: i+1
+  }));
+
+  send('game_over', { ranking });
+  handleMsg({ type:'game_over', ranking, from:'server' });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  HUD UPDATES
+// ═══════════════════════════════════════════════════════════════
+function updateColorHUD() {
+  const col = gameState.targetColor;
+  if (!col) return;
+  document.getElementById('colorSwatch').style.background = col.hex;
+  document.getElementById('colorSwatch').style.boxShadow = `0 0 16px ${col.hex}99`;
+  document.getElementById('colorName').textContent = col.name;
+  document.getElementById('colorName').style.color = col.hex;
+}
+
+function updateTimerHUD() {
+  if (gameState.phase !== 'playing' || !gameState.timerStart) return;
+  const elapsed = (Date.now() - gameState.timerStart) / 1000;
+  const remain  = Math.max(0, gameState.timerDuration - elapsed);
+  const tv = document.getElementById('timerVal');
+  tv.textContent = Math.ceil(remain);
+  document.getElementById('roundNum').textContent = gameState.round;
+  if (remain <= 3) tv.classList.add('urgent');
+  else tv.classList.remove('urgent');
+}
+
+function showRoundFlash(round, color, dur) {
+  document.getElementById('flashRound').textContent = `Раунд ${round}`;
+  document.getElementById('flashColor').textContent = color.name;
+  document.getElementById('flashColor').style.color = color.hex;
+  document.getElementById('flashSwatch').style.background = color.hex;
+  document.getElementById('flashSwatch').style.boxShadow = `0 0 30px ${color.hex}`;
+  const fl = document.getElementById('roundFlash');
+  fl.classList.add('show');
+  setTimeout(() => fl.classList.remove('show'), 2000);
+  updateColorHUD();
+}
+
+function showEliminatedUI() {
+  document.getElementById('eliminatedMsg').classList.remove('hidden');
+  const aliveCnt = Object.values(players).filter(p=>p.alive).length;
+  document.getElementById('elimRank').textContent = `Место: ${myElimPos} из ${Object.keys(players).length}`;
+  document.getElementById('spectatorBar').classList.remove('hidden');
+  // Keep rendering but player can't move
+  players[myId].alive = false;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  GAME OVER SCREEN
+// ═══════════════════════════════════════════════════════════════
+function showGameOver(ranking) {
+  showScreen('gameOverScreen');
+  stopRenderLoop();
+
+  // Podium top 3
+  const podium = document.getElementById('podium');
+  podium.innerHTML = '';
+  const order = [1, 0, 2]; // display: 2nd, 1st, 3rd
+  order.forEach(i => {
+    if (!ranking[i]) return;
+    const p = ranking[i];
+    const col = COLORS[p.colorIdx % COLORS.length];
+    const cls = ['p2','p1','p3'][i === 0 ? 1 : i === 1 ? 0 : 2];
+    const medals = ['🥇','🥈','🥉'];
+    podium.innerHTML += `
+      <div class="podium-slot ${cls === 'p1' ? 'p1' : cls === 'p2' ? 'p2' : 'p3'}">
+        <div class="podium-name">${escHtml(p.nick)}</div>
+        <div class="podium-avatar" style="background:${col.hex};box-shadow:0 0 15px ${col.hex}88"></div>
+        <div class="podium-block">${medals[p.place-1]}</div>
+      </div>`;
+  });
+
+  const list = document.getElementById('resultsList');
+  list.innerHTML = ranking.map((p,i) => {
+    const col = COLORS[p.colorIdx % COLORS.length];
+    return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)">
+      <span style="font-size:18px;min-width:28px">${['🥇','🥈','🥉'][i] || `${i+1}.`}</span>
+      <div style="width:24px;height:24px;border-radius:50%;background:${col.hex};flex-shrink:0"></div>
+      <span style="font-weight:700;flex:1">${escHtml(p.nick)}</span>
+      <span style="opacity:.5;font-size:12px">#${p.place}</span>
+    </div>`;
+  }).join('');
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ═══════════════════════════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════════════════════════
+let notifTimer = null;
+function showNotif(msg) {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  if (notifTimer) clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function updateWaitingUI() {
+  const plist = Object.values(players);
+  document.getElementById('playerCountWait').textContent = plist.length;
+  const grid = document.getElementById('playersGrid');
+  grid.innerHTML = plist.map(p => {
+    const col = COLORS[p.colorIdx % COLORS.length];
+    return `<div class="player-chip">
+      <div class="player-dot" style="background:${col.hex}"></div>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(p.nick)}</span>
+      ${p.id===myId?'<span style="opacity:.4;font-size:10px">(вы)</span>':''}
+    </div>`;
+  }).join('');
+
+  const canStart = plist.length >= 2 && amHost;
+  const startBtn = document.getElementById('startBtn');
+  startBtn.style.display = canStart ? 'block' : 'none';
+  document.getElementById('waitMsg').textContent = plist.length < 2
+    ? 'Нужно минимум 2 игрока' : (amHost ? '✓ Можно начинать!' : 'Ожидаем хоста…');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  LOBBY ACTIONS
+// ═══════════════════════════════════════════════════════════════
+let currentTab = 'join';
+function setTab(t) {
+  currentTab = t;
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', (i===0&&t==='join')||(i===1&&t==='host')));
+  document.getElementById('joinCard').classList.toggle('hidden', t !== 'join');
+  document.getElementById('hostCard').classList.toggle('hidden', t !== 'host');
+}
+
+function genRoomCode() {
+  return Math.random().toString(36).substring(2,6).toUpperCase();
+}
+
+function genId() {
+  return Math.random().toString(36).substring(2,10);
+}
+
+function joinRoom() {
+  const nick = document.getElementById('nicknameInput').value.trim();
+  const room = document.getElementById('roomInput').value.trim().toUpperCase();
+  if (!nick) { showNotif('Введите никнейм!'); return; }
+  if (room.length < 2) { showNotif('Введите код комнаты!'); return; }
+
+  myNick = nick; myRoom = room; myId = genId(); amHost = false;
+  const colorIdx = Math.floor(Math.random() * COLORS.length);
+
+  players[myId] = { id:myId, nick:myNick, x:200, y:200+hudH, tx:200, ty:200+hudH, colorIdx, alive:true };
+
+  document.getElementById('displayRoomCode').textContent = room;
+  showScreen('waitScreen');
+  updateWaitingUI();
+  showNotif('🔌 Подключение к серверу…');
+
+  // Queue join announcement — fires once MQTT connects
+  _pendingSend = () => send('join', { nick:myNick, colorIdx, x:200, y:200 });
+  initNet(room);
+}
+
+function hostRoom() {
+  const nick = document.getElementById('hostNicknameInput').value.trim();
+  if (!nick) { showNotif('Введите никнейм!'); return; }
+  const maxP = parseInt(document.getElementById('maxPlayersInput').value) || 10;
+
+  myNick = nick; myRoom = genRoomCode(); myId = genId(); amHost = true;
+  const colorIdx = Math.floor(Math.random() * COLORS.length);
+  gameState.maxPlayers = maxP;
+
+  players[myId] = { id:myId, nick:myNick, x:200, y:200+hudH, tx:200, ty:200+hudH, colorIdx, alive:true };
+
+  document.getElementById('displayRoomCode').textContent = myRoom;
+  showScreen('waitScreen');
+  updateWaitingUI();
+  showNotif('🔌 Создание комнаты…');
+
+  // Queue join announcement
+  _pendingSend = () => send('join', { nick:myNick, colorIdx, x:200, y:200 });
+  initNet(myRoom);
+}
+
+function requestStart() {
+  if (!amHost) return;
+  const plist = Object.values(players);
+  if (plist.length < 2) { showNotif('Нужно минимум 2 игрока!'); return; }
+  hostStartGame();
+}
+
+function leaveRoom() {
+  send('leave', {});
+  setTimeout(() => {
+    if (mqttClient) { try { mqttClient.end(true); } catch(e){} mqttClient = null; }
+    mqttReady = false;
+  }, 200);
+  players = {};
+  showScreen('lobbyScreen');
+}
+
+function backToLobby() {
+  if (animFrame) cancelAnimationFrame(animFrame); animFrame = null;
+  if (serverTimer) clearTimeout(serverTimer);
+  send('leave', {});
+  setTimeout(() => {
+    if (mqttClient) { try { mqttClient.end(true); } catch(e){} mqttClient = null; }
+    mqttReady = false;
+  }, 200);
+  players = {};
+  gameState.phase = 'lobby';
+  gameState.round = 0;
+  gameState.targetColor = null;
+  movementFreezeUntil = 0;
+  hideQuizOverlay();
+  document.getElementById('eliminatedMsg').classList.add('hidden');
+  document.getElementById('spectatorBar').classList.add('hidden');
+  showScreen('lobbyScreen');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER LOOP
+// ═══════════════════════════════════════════════════════════════
+function startRenderLoop() {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  lastTime = 0;
+  animFrame = requestAnimationFrame(render);
+}
+function stopRenderLoop() {
+  if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  FULLSCREEN
+// ═══════════════════════════════════════════════════════════════
+function enterFS() {
+  const el = document.documentElement;
+  const p = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+  if (p) {
+    p.call(el).then(() => {
+      document.getElementById('fsPrompt').classList.add('hidden');
+    }).catch(() => {
+      document.getElementById('fsPrompt').classList.add('hidden');
+    });
+  } else {
+    document.getElementById('fsPrompt').classList.add('hidden');
+  }
+  // Orientation hint
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock('landscape').catch(()=>{});
+  }
+}
+
+// Auto fullscreen attempt
+window.addEventListener('load', () => {
+  resizeCanvas();
+  generateParticles();
+  // Try auto fullscreen (usually blocked without gesture)
+  const el = document.documentElement;
+  const p = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (p) {
+    p.call(el).then(() => {
+      document.getElementById('fsPrompt').classList.add('hidden');
+    }).catch(() => {
+      // Show the prompt button
+    });
+  }
+});
+
+window.addEventListener('resize', () => { resizeCanvas(); });
+
+// ═══════════════════════════════════════════════════════════════
+//  PARTICLES
+// ═══════════════════════════════════════════════════════════════
+function generateParticles() {
+  const container = document.getElementById('particles');
+  container.innerHTML = '';
+  for (let i=0; i<18; i++) {
+    const el = document.createElement('div');
+    el.className = 'sp';
+    const size = 20 + Math.random()*60;
+    const col = COLORS[Math.floor(Math.random()*COLORS.length)];
+    el.style.cssText = `
+      width:${size}px; height:${size}px;
+      background:${col.hex};
+      left:${Math.random()*100}%;
+      animation-duration:${8+Math.random()*12}s;
+      animation-delay:${-Math.random()*15}s;
+    `;
+    container.appendChild(el);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+setTab('join');
+resizeCanvas();
+
+// Demo mode: if solo, add bots for testing
+window._addBot = function(n=3) {
+  if (!myId) { showNotif('Сначала войдите в комнату'); return; }
+  for (let i=0; i<n; i++) {
+    const bid = genId();
+    const bn = ['Алина','Борис','Вика','Гена','Дима','Женя','Зина'][Math.floor(Math.random()*7)] + Math.floor(Math.random()*99);
+    const colorIdx = Math.floor(Math.random()*COLORS.length);
+    players[bid] = { id:bid, nick:bn, x:150+i*60, y:150+hudH, tx:150+i*60, ty:150+hudH, colorIdx, alive:true };
+    updateWaitingUI();
+  }
+  showNotif(`Добавлено ${n} ботов (локальных)`);
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  GEOGRAPHY QUIZ (9-10 grade, Kazakh language)
+// ═══════════════════════════════════════════════════════════════
+const GEO_QUESTIONS = [
+  { q: "Жер бетіндегі ең үлкен мұхит қайсы?", opts: ["Тынық мұхит", "Атлант мұхиты", "Үнді мұхиты", "Солтүстік мұз мұхиты"], ans: 0 },
+  { q: "Дүниежүзіндегі ең ұзын өзен қайсы?", opts: ["Амазонка", "Ніл", "Янцзы", "Миссисипи"], ans: 1 },
+  { q: "Қай материк ең үлкен болып саналады?", opts: ["Африка", "Солтүстік Америка", "Евразия", "Антарктида"], ans: 2 },
+  { q: "Дүниежүзіндегі ең биік тау шыңы қайсы?", opts: ["К2", "Эверест", "Аконкагуа", "Монблан"], ans: 1 },
+  { q: "Қазақстанның астанасы қай қала?", opts: ["Алматы", "Шымкент", "Астана", "Қарағанды"], ans: 2 },
+  { q: "Африкадағы ең ұзын өзен қайсы?", opts: ["Конго", "Замбези", "Нигер", "Ніл"], ans: 3 },
+  { q: "Ең кіші материк қайсы?", opts: ["Антарктида", "Австралия", "Оңтүстік Америка", "Еуропа"], ans: 1 },
+  { q: "Жер шарының ең терең нүктесі қайда орналасқан?", opts: ["Индия мұхитында", "Атлант мұхитында", "Тынық мұхитында", "Солтүстік мұз мұхитында"], ans: 2 },
+  { q: "Дүниежүзіндегі ең үлкен шөл қайсы?", opts: ["Гоби", "Сахара", "Аравия", "Калахари"], ans: 1 },
+  { q: "Каспий теңізі қай су айдыны түріне жатады?", opts: ["Мұхит", "Теңіз", "Тұйық көл", "Шығанақ"], ans: 2 },
+  { q: "Дүниежүзіндегі ең үлкен мемлекет қайсы?", opts: ["Қытай", "АҚШ", "Ресей", "Канада"], ans: 2 },
+  { q: "Қай елде Амазонка өзені ағады?", opts: ["Аргентина", "Бразилия", "Перу", "Колумбия"], ans: 1 },
+  { q: "Экватор қай материктен өтеді?", opts: ["Австралия", "Еуропа", "Африка", "Антарктида"], ans: 2 },
+  { q: "Жер шарының географиялық полюстері қай материкте орналасқан?", opts: ["Арктика — Антарктида", "Солтүстік Америка — Антарктида", "Арктика — Австралия", "Еуразия — Антарктида"], ans: 0 },
+  { q: "Дүниежүзіндегі ең тұзды теңіз қайсы?", opts: ["Қызыл теңіз", "Қара теңіз", "Өлі теңіз (көл)", "Каспий теңізі"], ans: 2 },
+  { q: "Қазақстанның ең биік тауы қайсы?", opts: ["Хан Тәңірі", "Белуха", "Талғар", "Мұзтау"], ans: 0 },
+  { q: "Жер шарының тропиктері арасындағы белдеу қалай аталады?", opts: ["Қоңыржай белдеу", "Тропикалық белдеу", "Экваторлық белдеу", "Субтропикалық белдеу"], ans: 2 },
+  { q: "Ең үлкен мұхиттық ағыс қайсы?", opts: ["Гольфстрим", "Куросио", "Перу ағысы", "Бенгела ағысы"], ans: 0 },
+  { q: "Қай мемлекет Пиреней түбегінде орналасқан?", opts: ["Италия", "Франция", "Испания", "Германия"], ans: 2 },
+  { q: "Дүниежүзіндегі ең ірі арал қайсы?", opts: ["Мадагаскар", "Гренландия", "Борнео", "Жаңа Гвинея"], ans: 1 },
+  { q: "Африкадағы ең биік вулкан қайсы?", opts: ["Камерун", "Кения", "Килиманджаро", "Элгон"], ans: 2 },
+  { q: "Жерорта теңізіне жақын орналасқан қала қайсы?", opts: ["Лондон", "Берлин", "Рим", "Варшава"], ans: 2 },
+  { q: "Оңтүстік Американың ең биік тау жүйесі қайсы?", opts: ["Апалачи", "Анды", "Кордильера", "Бразилия үстірті"], ans: 1 },
+  { q: "\"Материктер дрейфі\" теориясын кім ұсынды?", opts: ["Чарльз Дарвин", "Альфред Вегенер", "Исаак Ньютон", "Христофор Колумб"], ans: 1 },
+  { q: "Қай материкте тіршілік жоқ деп саналады?", opts: ["Арктика", "Антарктида", "Австралия", "Тіршілік барлық материкте бар"], ans: 3 },
+  { q: "Дүниежүзіндегі ең ұзын тау жүйесі қайсы?", opts: ["Гималай", "Анды", "Альпі", "Кордильера"], ans: 1 },
+  { q: "Гренландия аралы қай мемлекетке тиесілі?", opts: ["Норвегия", "АҚШ", "Канада", "Дания"], ans: 3 },
+  { q: "Жер шарының 71%-ін не алып жатыр?", opts: ["Жер беті", "Мұз", "Мұхиттар мен теңіздер", "Атмосфера"], ans: 2 },
+  { q: "Арал теңізі қай екі елдің арасында орналасқан?", opts: ["Ресей және Қазақстан", "Қазақстан және Өзбекстан", "Түрікменстан және Иран", "Қытай және Қазақстан"], ans: 1 },
+  { q: "Жапония қай мұхиттың жағасында орналасқан?", opts: ["Атлант мұхиты", "Үнді мұхиты", "Тынық мұхит", "Солтүстік мұз мұхиты"], ans: 2 },
+];
+
+let quizState = {
+  active: false,
+  question: null,
+  answered: false,
+  frozen: false,
+  freezeEnd: 0,
+  countdown: 0,
+  countdownEnd: 0,
+  countdownTimer: null,
+  freezeTimer: null,
+  usedIndices: [],
+};
+
+function getRandomQuestion() {
+  let available = GEO_QUESTIONS.map((_,i)=>i).filter(i => !quizState.usedIndices.includes(i));
+  if (available.length === 0) { quizState.usedIndices = []; available = GEO_QUESTIONS.map((_,i)=>i); }
+  const idx = available[Math.floor(Math.random() * available.length)];
+  quizState.usedIndices.push(idx);
+  return GEO_QUESTIONS[idx];
+}
+
+function showQuizOverlay(durationSec) {
+  quizState.active = true;
+  quizState.answered = false;
+  quizState.frozen = false;
+  quizState.countdownEnd = Date.now() + durationSec * 1000;
+  quizState.question = getRandomQuestion();
+
+  document.getElementById('quizOverlay').classList.remove('hidden');
+  document.getElementById('freezeOverlay').classList.add('hidden');
+  document.getElementById('quizResult').textContent = '';
+  document.getElementById('quizResult').className = 'quiz-result';
+
+  renderQuizQuestion();
+  tickQuizCountdown();
+}
+
+function hideQuizOverlay() {
+  quizState.active = false;
+  document.getElementById('quizOverlay').classList.add('hidden');
+  document.getElementById('freezeOverlay').classList.add('hidden');
+  if (quizState.countdownTimer) { clearTimeout(quizState.countdownTimer); quizState.countdownTimer = null; }
+  if (quizState.freezeTimer) { clearTimeout(quizState.freezeTimer); quizState.freezeTimer = null; }
+}
+
+function renderQuizQuestion() {
+  const q = quizState.question;
+  document.getElementById('quizQuestion').textContent = q.q;
+  const opts = document.getElementById('quizOptions');
+  opts.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.textContent = opt;
+    btn.onclick = () => handleQuizAnswer(i);
+    opts.appendChild(btn);
+  });
+}
+
+function handleQuizAnswer(idx) {
+  if (quizState.answered || quizState.frozen) return;
+  quizState.answered = true;
+
+  const q = quizState.question;
+  const buttons = document.querySelectorAll('.quiz-opt');
+  const resultEl = document.getElementById('quizResult');
+
+  buttons.forEach((btn, i) => {
+    btn.onclick = null;
+    if (i === q.ans) btn.classList.add('correct');
+    else if (i === idx && idx !== q.ans) btn.classList.add('wrong');
+    else btn.classList.add('reveal-correct');
+  });
+
+  if (idx === q.ans) {
+    resultEl.textContent = '✅ Дұрыс! Жарайсың!';
+    resultEl.className = 'quiz-result correct';
+  } else {
+    resultEl.textContent = '❌ Қате! Мұздатылдыңыз!';
+    resultEl.className = 'quiz-result wrong';
+    // Apply freeze
+    const freezeSec = 3 + Math.floor(Math.random() * 4); // 3-6 seconds
+    quizState.frozen = true;
+    quizState.freezeEnd = Date.now() + freezeSec * 1000;
+    // Pause the countdown end by freeze duration
+    quizState.countdownEnd += freezeSec * 1000;
+
+    document.getElementById('freezeOverlay').classList.remove('hidden');
+    document.getElementById('freezeCount').textContent = freezeSec;
+    tickFreezeCountdown();
+  }
+}
+
+function tickFreezeCountdown() {
+  const remaining = Math.ceil((quizState.freezeEnd - Date.now()) / 1000);
+  document.getElementById('freezeCount').textContent = Math.max(0, remaining);
+  if (remaining <= 0) {
+    quizState.frozen = false;
+    document.getElementById('freezeOverlay').classList.add('hidden');
+    return;
+  }
+  quizState.freezeTimer = setTimeout(tickFreezeCountdown, 200);
+}
+
+function tickQuizCountdown() {
+  if (!quizState.active) return;
+  const remaining = Math.ceil((quizState.countdownEnd - Date.now()) / 1000);
+  document.getElementById('quizCountdown').textContent = Math.max(0, remaining);
+  if (remaining <= 0) {
+    // Don't hide — will be hidden when new_round fires
+    document.getElementById('quizCountdown').textContent = '0';
+    return;
+  }
+  quizState.countdownTimer = setTimeout(tickQuizCountdown, 200);
+}
+
+console.log('🎮 Блок Пати загружен! Используется MQTT (HiveMQ) для мультиплеера.');
+</script>
+</body>
+</html>
